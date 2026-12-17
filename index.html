@@ -1,0 +1,41 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ККРИТ абитуриенту</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#eef2f7;--card:#fff;--ink:#263d57;--mute:#5d6f83;--acc:#2f6aa8;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#131d2a;--card:#1d2b3d;--ink:#eaf1fa;--mute:#a5b6ca;--acc:#79aee6;color-scheme:dark}}
+body{margin:0;padding:14px;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+h1{font-size:22px;margin:0 0 10px}h2{font-size:16px;margin:0 0 4px}
+select,input{font:inherit;padding:9px;width:100%;box-sizing:border-box;margin-bottom:8px;border:1px solid var(--acc);border-radius:8px;background:var(--card);color:var(--ink)}
+.g{display:flex;gap:8px}article{background:var(--card);border-radius:10px;padding:12px;margin-bottom:10px}
+p{margin:4px 0;color:var(--mute)}b{color:var(--acc)}
+</style>
+<h1>Специальности ККРИТ</h1>
+<p>Введите, сколько у вас оценок в аттестате</p>
+<div class="g"><input id="n5" type="number" min="0" placeholder="пятёрок"><input id="n4" type="number" min="0" placeholder="четвёрок"><input id="n3" type="number" min="0" placeholder="троек"></div>
+<p id="avg"></p>
+<select id="br"><option value="">Оба корпуса</option><option>Свободный, 67</option><option>Красноярский рабочий, 156</option></select>
+<div class="g"><select id="pay"><option value="budget">Бюджет</option><option value="paid">Платно</option></select>
+<select id="cls"><option value="9">После 9 класса</option><option value="11">После 11 класса</option></select></div>
+<p>Демонстрационный режим: средние баллы и список абитуриентов условные. Места по набору 2026 года.</p>
+<div id="list"></div>
+<script src="data.js"></script>
+<script>
+window.Telegram?.WebApp?.expand();
+const $=id=>document.getElementById(id);
+function render(){
+  const [a,b,c]=['n5','n4','n3'].map(i=>Math.max(0,+$(i).value||0));
+  const n=a+b+c, my=n?(5*a+4*b+3*c)/n:0, pay=$('pay').value;
+  $('avg').innerHTML=n?`Ваш средний балл: <b>${my.toFixed(2)}</b>`:'';
+  $('list').innerHTML=DATA.filter(d=>d[pay]&&d.cls==$('cls').value&&(!$('br').value||d.branch==$('br').value)).map(d=>{
+    const places=d[pay], total=Math.round(places*1.6);
+    // условный список: баллы равномерно вокруг demo
+    const scores=Array.from({length:total},(_,i)=>Math.min(5,d.demo+0.6-1.2*i/(total-1)));
+    const pos=scores.filter(s=>s>my).length+1;
+    const chance=!n?'':`<p><b>Вы ${pos}-й из ${total+1}.</b> ${pos<=places?'Проходите по демо-списку':'Пока не проходите по демо-списку'}</p>`;
+    return `<article><h2>${d.name}</h2><p>${d.code}, ${d.term}, ${d.branch}</p><p>${d.note}</p>
+      <p>Мест: <b>${places}</b>. Средний балл (демо): <b>${d.demo.toFixed(1)}</b></p>${chance}</article>`;
+  }).join('')||'<p>Нет мест с такими условиями. Измените фильтр.</p>';
+}
+document.querySelectorAll('input,select').forEach(e=>e.oninput=render);
+render();
+</script></html>
